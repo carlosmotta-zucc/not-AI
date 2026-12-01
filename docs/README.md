@@ -57,3 +57,15 @@ Ponto de entrada: [`sprint05/README.md`](sprint05/README.md), com o mapa entreg�
 | [`sprint05/05-salvamento-e-carregamento.md`](sprint05/05-salvamento-e-carregamento.md) | Entregável 6: o que vai no arquivo, ida e volta, o modelo carregado gerando texto, retomada do treino |
 
 Resultados correspondentes: [`experimentos/sprint05/resultados/livro.md`](../experimentos/sprint05/resultados/livro.md) (exemplos do livro reproduzidos), [`avaliacao.md`](../experimentos/sprint05/resultados/avaliacao.md), [`treino.md`](../experimentos/sprint05/resultados/treino.md), [`geracao.md`](../experimentos/sprint05/resultados/geracao.md) e [`checkpoint.md`](../experimentos/sprint05/resultados/checkpoint.md).
+
+### Sprint 6 — Seção 5.5 e capítulos 6 e 7: pesos pré-treinados e fine-tuning
+
+Ponto de entrada: [`sprint06/README.md`](sprint06/README.md), com o mapa entregável → código → testes → experimentos.
+
+| Documento                                                                    | Cobre                                                                                         |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [`sprint06/01-pesos-pre-treinados.md`](sprint06/01-pesos-pre-treinados.md)   | Entregável 2: formato e origem dos pesos, a tabela de correspondência OpenAI → GPTModel, pesos aleatórios × pré-treinados, erros de correspondência |
+| [`sprint06/02-fine-tuning-classificacao.md`](sprint06/02-fine-tuning-classificacao.md) | Entregável 3: dados, padding, cabeça de classificação, congelamento, treino, camadas treináveis, posição lida, pré-treinado × aleatório |
+| [`sprint06/03-avaliacao-classificacao.md`](sprint06/03-avaliacao-classificacao.md) | Entregável 4: antes × depois, precisão, revocação e F1, confiança, erros, proporção real de spam, padding na inferência |
+
+Resultados correspondentes: [`experimentos/sprint06/resultados/livro.md`](../experimentos/sprint06/resultados/livro.md) (exemplos do livro reproduzidos), [`pesos.md`](../experimentos/sprint06/resultados/pesos.md), [`classificacao.md`](../experimentos/sprint06/resultados/classificacao.md) e [`avaliacao.md`](../experimentos/sprint06/resultados/avaliacao.md).

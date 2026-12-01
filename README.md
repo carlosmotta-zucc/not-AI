@@ -19,6 +19,8 @@ Texto
   -> GPT
   -> Treinamento
   -> Geração de Texto
+  -> Pesos pré-treinados (GPT-2 da OpenAI)
+  -> Fine-tuning: classificação e instruções
 ```
 
 Cada etapa do pipeline corresponde a uma sprint. O que é implementado em uma sprint é reaproveitado nas seguintes — daí o código reutilizável viver em `src/`, e não dentro dos notebooks.
@@ -40,7 +42,7 @@ Cada etapa do pipeline corresponde a uma sprint. O que é implementado em uma sp
 | Sprint 3 | Cap. 3     | Self-Attention, Causal Attention, Multi-Head Attention      | Concluída                 |
 | Sprint 4 | Cap. 4     | Arquitetura GPT, Transformer Block, LayerNorm, FFN, geração | Concluída                  |
 | Sprint 5 | Cap. 5     | Treinamento, função de perda, otimizadores, avaliação       | Concluída                     |
-| Sprint 6 | Cap. 6 e 7 | Fine-tuning, integração, apresentação                       | Não iniciada                  |
+| Sprint 6 | Cap. 5.5, 6 e 7 | Pesos pré-treinados, fine-tuning, integração, apresentação | Em andamento (E2–E4 concluídos) |
 
 Ciclo de cada sprint: **Leitura → Glossário → Quiz → Implementação → Experimentação → Análise**.
 
@@ -67,7 +69,10 @@ A Sprint 2 foi dividida em duas frentes:
 │   ├── transformer/        # Sprint 4 — LayerNorm, GELU, FeedForward, TransformerBlock
 │   ├── model/              # Sprint 4 — GPTConfig e GPTModel: Token IDs → logits
 │   ├── generation/         # Sprint 4 — logits → próximo token; geração autoregressiva
-│   └── training/           # Sprint 5 — perda, perplexidade, laço de treino, TrainingConfig, checkpoints
+│   ├── training/           # Sprint 5 — perda, perplexidade, laço de treino, TrainingConfig, checkpoints
+│   ├── pretrained/         # Sprint 6 — pesos do GPT-2 da OpenAI: download, safetensors, correspondência de nomes
+│   ├── classification/     # Sprint 6 — fine-tuning para classificação (spam): dados, cabeça, congelamento, métricas
+│   └── instruction/        # Sprint 6 — fine-tuning por instruções (capítulo 7)
 ├── tests/                  # testes das implementações de src/ e checkpoints do livro
 ├── notebooks/              # exploração e pipeline ponta a ponta, um diretório por sprint
 │   ├── sprint02/
@@ -82,18 +87,22 @@ A Sprint 2 foi dividida em duas frentes:
 │   ├── sprint04/
 │   │   └── resultados/     # tabelas e figuras geradas — não editar à mão
 │   │       └── figuras/
-│   └── sprint05/
+│   ├── sprint05/
+│   │   └── resultados/     # tabelas e figuras geradas — não editar à mão
+│   │       └── figuras/
+│   └── sprint06/
 │       └── resultados/     # tabelas e figuras geradas — não editar à mão
 │           └── figuras/
 ├── docs/                   # análise técnica de cada sprint
 │   ├── sprint02/
 │   ├── sprint03/
 │   ├── sprint04/           # um documento por entregável; README.md é o ponto de entrada
-│   └── sprint05/           # idem
+│   ├── sprint05/           # idem
+│   └── sprint06/           # idem
 ├── glossarios/             # glossário cumulativo, um diretório por integrante
 │   ├── carlos/
 │   └── joao/
-├── checkpoints/            # modelos treinados (não versionados, gerados pelo script da Sprint 5)
+├── checkpoints/            # modelos treinados e pesos do GPT-2 (não versionados, baixados ou gerados pelos scripts)
 └── data/                   # corpora (não versionados, baixados sob demanda)
 ```
 
@@ -153,6 +162,9 @@ python tests/test_book_checkpoints.py      # monta o GPT de 124M (~650 MB de RAM
 python tests/test_training.py
 python tests/test_checkpoint.py
 python tests/test_book_checkpoints_ch5.py  # treina o GPT de 124M por 6 passos (~3 GB de RAM, ~30 s)
+python tests/test_pretrained.py
+python tests/test_classification.py
+python tests/test_book_checkpoints_ch6.py  # baixa o GPT-2 small (523 MB) na 1ª vez; ~1 min depois disso
 
 # experimentos da Sprint 2 — regeneram experimentos/sprint02/resultados/
 python experimentos/sprint02/frente_a_experimentos.py
@@ -172,9 +184,15 @@ python experimentos/sprint05/avaliacao_experimentos.py  # ~2 min
 python experimentos/sprint05/treino_experimentos.py     # ~22 min
 python experimentos/sprint05/geracao_experimentos.py    # ~14 min
 python experimentos/sprint05/checkpoint_experimentos.py # ~6 min; grava checkpoints/sprint05-base-10-epocas.pth
+
+# experimentos da Sprint 6 — regeneram experimentos/sprint06/resultados/ e as figuras
+python experimentos/sprint06/livro_exemplos.py           # ~12 min; grava checkpoints/sprint06-classificador-spam.pth
+python experimentos/sprint06/pesos_experimentos.py       # ~9 min; baixa o GPT-2 medium (1,4 GB) na 1ª vez
+python experimentos/sprint06/classificacao_experimentos.py  # ~1h30
+python experimentos/sprint06/avaliacao_experimentos.py   # ~15 min; usa o classificador do livro_exemplos
 ```
 
-Os corpora são baixados para `data/` na primeira execução; nada precisa ser obtido à mão.
+Os corpora são baixados para `data/` e os pesos do GPT-2 para `checkpoints/gpt2/` na primeira execução, com tamanho e SHA-256 conferidos; nada precisa ser obtido à mão.
 
 ## Convenções
 
@@ -201,6 +219,8 @@ Cada entrada traz definição, função no modelo, relação com outros conceito
 | 3        | [glossário](glossarios/carlos/glossario-cap3-atencao.md)  | [glossário](glossarios/joao/Glossario_cap03.md)    |
 | 4        | [glossário](glossarios/carlos/glossario-cap4-gpt.md)      | [glossário](glossarios/joao/Glossario_cap04.md)    |
 | 5        | [glossário](glossarios/carlos/glossario-cap5-pretreinamento.md) | [glossário](glossarios/joao/Glossario_cap05.md)    |
+| 6        | —                                                         | [glossário](glossarios/joao/Glossario_cap06.md)    |
+| 7        | —                                                         | [glossário](glossarios/joao/Glossario_cap07.md)    |
 
 ## Experimentos
 
@@ -215,7 +235,7 @@ Cada experimento registra:
 
 Resultado sem interpretação não conta como análise. Por isso os itens 1 a 3 ficam em `experimentos/` (script e tabela gerada) e o item 4 em `docs/` (texto autoral, citando aqueles números).
 
-A partir da Sprint 4, os exemplos do livro também viram experimento: [`experimentos/sprint04/livro_exemplos.py`](experimentos/sprint04/livro_exemplos.py) refaz cada exemplo do capítulo com o código de `src/` e publica o valor do livro ao lado do obtido, e [`tests/test_book_checkpoints.py`](tests/test_book_checkpoints.py) afirma que os dois coincidem. Na Sprint 5, o mesmo vale para a avaliação e o treino ([`experimentos/sprint05/livro_exemplos.py`](experimentos/sprint05/livro_exemplos.py) e [`tests/test_book_checkpoints_ch5.py`](tests/test_book_checkpoints_ch5.py)): o treino de 10 épocas do capítulo é refeito em CPU e reproduz o log e as amostras de texto impressos. Os valores impressos no livro ficam num lugar só, [`tests/book_reference.py`](tests/book_reference.py), com a página de cada um.
+A partir da Sprint 4, os exemplos do livro também viram experimento: [`experimentos/sprint04/livro_exemplos.py`](experimentos/sprint04/livro_exemplos.py) refaz cada exemplo do capítulo com o código de `src/` e publica o valor do livro ao lado do obtido, e [`tests/test_book_checkpoints.py`](tests/test_book_checkpoints.py) afirma que os dois coincidem. Na Sprint 5, o mesmo vale para a avaliação e o treino ([`experimentos/sprint05/livro_exemplos.py`](experimentos/sprint05/livro_exemplos.py) e [`tests/test_book_checkpoints_ch5.py`](tests/test_book_checkpoints_ch5.py)): o treino de 10 épocas do capítulo é refeito em CPU e reproduz o log e as amostras de texto impressos. Na Sprint 6, [`experimentos/sprint06/livro_exemplos.py`](experimentos/sprint06/livro_exemplos.py) e [`tests/test_book_checkpoints_ch6.py`](tests/test_book_checkpoints_ch6.py) fazem o mesmo com os pesos da OpenAI (seção 5.5) e o fine-tuning para classificação (capítulo 6): o texto gerado com os pesos carregados, o log do fine-tuning e as acurácias finais saem iguais aos do livro. Os valores impressos no livro ficam num lugar só, [`tests/book_reference.py`](tests/book_reference.py), com a página de cada um.
 
 Análises publicadas:
 
@@ -235,6 +255,10 @@ Análises publicadas:
 | 5      | [Experimentos de treinamento](docs/sprint05/03-experimentos-de-treinamento.md) | Épocas, taxa de aprendizado, lote, regularização, sobreajuste, custo |
 | 5      | [Estratégias de geração](docs/sprint05/04-estrategias-de-geracao.md) | Gulosa, amostragem, temperatura e top-k; efeito da estratégia x efeito do treino |
 | 5      | [Salvamento e carregamento](docs/sprint05/05-salvamento-e-carregamento.md) | Conteúdo do arquivo, ida e volta, geração com o modelo carregado, retomada do treino |
+| 6      | [Visão geral](docs/sprint06/README.md)                               | Mapa das entregas, configuração, principais resultados              |
+| 6      | [Pesos pré-treinados](docs/sprint06/01-pesos-pre-treinados.md)       | Origem e formato dos pesos, tabela de correspondência OpenAI → GPTModel, aleatório × pré-treinado |
+| 6      | [Fine-tuning para classificação](docs/sprint06/02-fine-tuning-classificacao.md) | Dados, padding, cabeça de classificação, congelamento, camadas treináveis |
+| 6      | [Avaliação do classificador](docs/sprint06/03-avaliacao-classificacao.md) | Antes × depois, precisão, revocação, F1, proporção real de spam, erros |
 
 ## Avaliação
 

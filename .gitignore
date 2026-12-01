@@ -20,6 +20,8 @@ data/*
 *.pt
 *.pth
 *.bin
+*.safetensors
+*.part
 
 # Logs de experimento (os resultados analisados ficam versionados, o log bruto nao)
 experimentos/logs/

@@ -1,14 +1,14 @@
 """Valores impressos no livro, com a página de cada um.
 
 Fonte única para os testes que afirmam que o projeto reproduz cada número
-(tests/test_book_checkpoints.py e tests/test_book_checkpoints_ch5.py) e para
-os scripts que publicam a comparação lado a lado
-(experimentos/sprint04/livro_exemplos.py e experimentos/sprint05/livro_exemplos.py).
-Só dados: nenhuma conta aqui.
+(tests/test_book_checkpoints.py, tests/test_book_checkpoints_ch5.py e
+tests/test_book_checkpoints_ch6.py) e para os scripts que publicam a
+comparação lado a lado (livro_exemplos.py das Sprints 4, 5 e 6). Só dados:
+nenhuma conta aqui.
 
 Referência: RASCHKA, S. Build a Large Language Model (From Scratch). Manning,
-2024. Capítulo 4 inteiro, seções 5.1 a 5.3 e apêndice C (exercícios 4.1, 4.2
-e 5.1).
+2024. Capítulo 4 inteiro, seções 5.1 a 5.3 e 5.5, capítulo 6 e apêndice C
+(exercícios 4.1, 4.2, 5.1, 5.5, 6.1, 6.2 e 6.3).
 
 Os logits do livro são impressos truncados (três primeiros e três últimos
 valores de cada linha, quatro casas). É o que se compara aqui, com tolerância
@@ -256,3 +256,169 @@ TOY_TOP_K = 3
 TOY_TOP3_LOGITS = [6.75, 6.28, 4.51]
 TOY_TOP3_POSITIONS = [3, 7, 0]
 TOY_TOP3_PROBABILITIES = [0.0615, 0.0, 0.0, 0.5775, 0.0, 0.0, 0.0, 0.3610, 0.0]
+
+# --- Seção 5.5, p. 161-167: os pesos do GPT-2 da OpenAI ---
+
+# p. 162: o hparams.json do GPT-2 small.
+GPT2_SETTINGS = {"n_vocab": 50257, "n_ctx": 1024, "n_embd": 768, "n_head": 12, "n_layer": 12}
+# p. 162-163: a tabela de tokens (wte): o primeiro valor e os três últimos das
+# três primeiras e das três últimas linhas. O NumPy imprime cada float32 com o
+# menor decimal que o identifica, limitado a 8 casas (por isso -0.1363697 tem 7
+# e os outros, 8); a comparação formata o float32 do arquivo do mesmo jeito.
+WTE_SHAPE = (50_257, 768)
+WTE_PRINTED_ROWS = {
+    0: (-0.11010301, [-0.1363697, 0.01506208, 0.04531523]),
+    1: (0.04034033, [0.08605453, 0.00253983, 0.04318958]),
+    2: (-0.12746179, [0.08991534, -0.12972379, -0.08785918]),
+    -3: (-0.04453601, [0.10435229, 0.09783269, -0.06952604]),
+    -2: (0.1860082, [-0.09625227, 0.07847701, -0.02245961]),
+    -1: (0.05135201, [0.00704835, 0.15519823, 0.12067825]),
+}
+WTE_PRINT_DECIMALS = 8  # o precision padrão do NumPy
+# p. 163: os quatro tamanhos (figura 5.17 e o dicionário model_configs).
+GPT2_SIZES = {
+    "gpt2-small": {"emb_dim": 768, "n_layers": 12, "n_heads": 12},
+    "gpt2-medium": {"emb_dim": 1024, "n_layers": 24, "n_heads": 16},
+    "gpt2-large": {"emb_dim": 1280, "n_layers": 36, "n_heads": 20},
+    "gpt2-xl": {"emb_dim": 1600, "n_layers": 48, "n_heads": 25},
+}
+# p. 164: o que muda no GPT_CONFIG_124M para receber os pesos.
+PRETRAINED_CONTEXT_LENGTH = 1024
+PRETRAINED_QKV_BIAS = True
+# p. 167: geração com top-k 50 e temperatura 1,5, seed 123, 25 tokens.
+PRETRAINED_PROMPT = "Every effort moves you"
+PRETRAINED_NEW_TOKENS = 25
+PRETRAINED_TOP_K = 50
+PRETRAINED_TEMPERATURE = 1.5
+PRETRAINED_OUTPUT_TEXT = (
+    "Every effort moves you toward finding an ideal new way to practice something!"
+    "\n\nWhat makes us want to be on top of that?\n\n"
+)
+# Exercício 5.5 (apêndice C, p. 305): perdas do GPT-2 small sobre os loaders
+# do capítulo 5 (contexto 256, lotes de 2), conjuntos inteiros.
+PRETRAINED_TRAIN_LOSS = 3.754748503367106
+PRETRAINED_VAL_LOSS = 3.559617757797241
+
+# --- Capítulo 6: fine-tuning para classificação ---
+
+# --- Seção 6.2, p. 172-175: o conjunto de dados ---
+
+SPAM_ROWS = 5_572  # figura 6.5, p. 173
+SPAM_COUNTS = {"ham": 4_825, "spam": 747}  # p. 174
+BALANCED_COUNTS = {"ham": 747, "spam": 747}  # p. 174
+SPAM_LABEL_IDS = {"ham": 0, "spam": 1}  # p. 174
+SPAM_SPLIT_FRACTIONS = (0.7, 0.1)  # p. 175: o teste fica com os 20% restantes
+
+# --- Seção 6.3, p. 175-181: padding e DataLoaders ---
+
+PAD_TOKEN = "<|endoftext|>"
+PAD_TOKEN_IDS = [50256]  # p. 176
+# Figura 6.6, p. 176: três mensagens tokenizadas (antes do padding).
+FIGURE_6_6 = {
+    "This is the first text message": [1212, 318, 262, 717, 2420, 3275],
+    "This is another text message": [1212, 318, 1194, 2420, 3275],
+    "This is the third text message, which is very long": [
+        1212, 318, 262, 2368, 2420, 3275, 11, 543, 318, 845, 890,
+    ],
+}
+TRAIN_MAX_LENGTH = 120  # p. 178
+CLASSIFICATION_BATCH_SIZE = 8  # p. 180
+INPUT_BATCH_SHAPE = (8, 120)  # p. 180
+LABEL_BATCH_SHAPE = (8,)
+SPAM_BATCHES = {"train": 130, "validation": 19, "test": 38}  # p. 181
+
+# --- Seção 6.4, p. 181-183: o modelo pré-treinado antes de qualquer ajuste ---
+
+# p. 182: geração gulosa de 15 tokens.
+FT_GREEDY_PROMPT = "Every effort moves you"
+FT_GREEDY_NEW_TOKENS = 15
+FT_GREEDY_OUTPUT = (
+    "Every effort moves you forward.\n\nThe first step is to understand the importance of your work"
+)
+# p. 183: o modelo só pré-treinado não segue a instrução; repete o pedido.
+SPAM_PROMPT = (
+    "Is the following text 'spam'? Answer with 'yes' or 'no':"
+    " 'You are a winner you have been specially"
+    " selected to receive $1000 cash or a $2000 award.'"
+)
+SPAM_PROMPT_NEW_TOKENS = 23
+SPAM_PROMPT_OUTPUT = (
+    "Is the following text 'spam'? Answer with 'yes' or 'no': 'You are a winner"
+    " you have been specially selected to receive $1000 cash or a $2000 award.'"
+    "\n\nThe following text 'spam'? Answer with 'yes' or 'no': 'You are a winner"
+)
+
+# --- Seção 6.5, p. 183-190: a cabeça de classificação ---
+
+NUM_CLASSES = 2
+HEAD_INPUT_TEXT = "Do you have time"
+HEAD_INPUT_IDS = [[5211, 345, 423, 640]]  # p. 188
+# p. 188: logits das 2 classes nas 4 posições, com a cabeça sorteada (seed 123).
+HEAD_OUTPUTS = [[-1.5854, 0.9904], [-3.7235, 7.4548], [-2.2661, 6.6049], [-3.5983, 3.9902]]
+HEAD_PREDICTED_LABEL = 1  # p. 192: o modelo sem ajuste chama a frase de spam
+
+# --- Seção 6.6, p. 190-194: acurácia e perda antes do fine-tuning ---
+
+# p. 193: 10 lotes de cada conjunto, seed 123 imediatamente antes.
+INITIAL_ACCURACY_BATCHES = 10
+INITIAL_ACCURACIES = {"train": 0.4625, "validation": 0.4500, "test": 0.4875}
+# p. 194: 5 lotes, logo depois das acurácias (sem nova seed).
+INITIAL_LOSS_BATCHES = 5
+INITIAL_CLASSIFICATION_LOSSES = {"train": 2.453, "validation": 2.583, "test": 2.322}
+ACCURACY_PRINT_TOLERANCE = 5e-5  # percentuais impressos com 2 casas
+
+# --- Seção 6.7, p. 194-200: o fine-tuning ---
+
+FT_LEARNING_RATE = 5e-5  # p. 197
+FT_WEIGHT_DECAY = 0.1
+FT_NUM_EPOCHS = 5
+FT_EVAL_FREQ = 50
+FT_EVAL_ITER = 5
+# p. 197: passo -> (época, perda de treino, perda de validação).
+FT_TRAINING_LOG = {
+    0: (1, 2.153, 2.392),
+    50: (1, 0.617, 0.637),
+    100: (1, 0.523, 0.557),
+    150: (2, 0.561, 0.489),
+    200: (2, 0.419, 0.397),
+    250: (2, 0.409, 0.353),
+    300: (3, 0.333, 0.320),
+    350: (3, 0.340, 0.306),
+    400: (4, 0.136, 0.200),
+    450: (4, 0.153, 0.132),
+    500: (4, 0.222, 0.137),
+    550: (5, 0.207, 0.143),
+    600: (5, 0.083, 0.074),
+}
+# p. 197: acurácias do fim de cada época (5 lotes de treino e de validação).
+FT_EPOCH_ACCURACIES = {
+    1: (0.7000, 0.7250),
+    2: (0.8250, 0.8500),
+    3: (0.9000, 0.9000),
+    4: (1.0000, 0.9750),
+    5: (1.0000, 0.9750),
+}
+FT_MINUTES = 5.65  # p. 197, num MacBook Air M3
+# p. 200: acurácias sobre os conjuntos inteiros depois do fine-tuning.
+FINAL_ACCURACIES = {"train": 0.9721, "validation": 0.9732, "test": 0.9567}
+
+# --- Seção 6.8, p. 200-202: classificar mensagens novas ---
+
+CLASSIFY_EXAMPLES = {
+    (
+        "You are a winner you have been specially"
+        " selected to receive $1000 cash or a $2000 award."
+    ): "spam",
+    (
+        "Hey, just wanted to check if we're still on"
+        " for dinner tonight? Let me know!"
+    ): "not spam",
+}
+
+# --- Exercícios 6.1 a 6.3 (apêndice C, p. 306): acurácia de teste ---
+
+EXERCISE_TEST_ACCURACIES = {
+    "6.1": 0.7833,  # padding até 1 024 tokens
+    "6.2": 0.9667,  # modelo inteiro treinável
+    "6.3": 0.7500,  # primeiro token em vez do último
+}

@@ -1,14 +1,14 @@
 """Valores impressos no livro, com a página de cada um.
 
 Fonte única para os testes que afirmam que o projeto reproduz cada número
-(tests/test_book_checkpoints.py, tests/test_book_checkpoints_ch5.py e
-tests/test_book_checkpoints_ch6.py) e para os scripts que publicam a
-comparação lado a lado (livro_exemplos.py das Sprints 4, 5 e 6). Só dados:
-nenhuma conta aqui.
+(tests/test_book_checkpoints.py e tests/test_book_checkpoints_ch5.py, _ch6.py
+e _ch7.py) e para os scripts que publicam a comparação lado a lado
+(livro_exemplos.py das Sprints 4, 5 e 6 e livro_instrucoes.py da Sprint 6).
+Só dados: nenhuma conta aqui.
 
 Referência: RASCHKA, S. Build a Large Language Model (From Scratch). Manning,
-2024. Capítulo 4 inteiro, seções 5.1 a 5.3 e 5.5, capítulo 6 e apêndice C
-(exercícios 4.1, 4.2, 5.1, 5.5, 6.1, 6.2 e 6.3).
+2024. Capítulo 4 inteiro, seções 5.1 a 5.3 e 5.5, capítulos 6 e 7 e apêndice
+C (exercícios 4.1, 4.2, 5.1, 5.5, 6.1, 6.2 e 6.3).
 
 Os logits do livro são impressos truncados (três primeiros e três últimos
 valores de cada linha, quatro casas). É o que se compara aqui, com tolerância
@@ -422,3 +422,140 @@ EXERCISE_TEST_ACCURACIES = {
     "6.2": 0.9667,  # modelo inteiro treinável
     "6.3": 0.7500,  # primeiro token em vez do último
 }
+
+# --- Capítulo 7: fine-tuning por instruções ---
+
+# O log e as respostas do capítulo 7 foram gerados numa GPU A100 (p. 230), e
+# não em CPU como os do capítulo 6. A CPU reproduz os valores anteriores ao
+# treino na tolerância de impressão, mas as perdas impressas com 16 algarismos
+# (p. 230) só batem até a quinta casa; ver tests/test_book_checkpoints_ch7.py.
+
+# --- Seção 7.2, p. 207-210: o conjunto de dados ---
+
+INSTRUCTION_ENTRIES = 1_100  # p. 207
+INSTRUCTION_EXAMPLES = {  # p. 208
+    50: {
+        "instruction": "Identify the correct spelling of the following word.",
+        "input": "Ocassion",
+        "output": "The correct spelling is 'Occasion.'",
+    },
+    999: {
+        "instruction": "What is an antonym of 'complicated'?",
+        "input": "",
+        "output": "An antonym of 'complicated' is 'simple'.",
+    },
+}
+# p. 209-210: as mesmas entradas no formato Alpaca, com a resposta esperada.
+ALPACA_FORMATTED = {
+    50: (
+        "Below is an instruction that describes a task. Write a response that appropriately"
+        " completes the request.\n\n### Instruction:\nIdentify the correct spelling of the"
+        " following word.\n\n### Input:\nOcassion\n\n### Response:\nThe correct spelling is 'Occasion.'"
+    ),
+    999: (
+        "Below is an instruction that describes a task. Write a response that appropriately"
+        " completes the request.\n\n### Instruction:\nWhat is an antonym of 'complicated'?"
+        "\n\n### Response:\nAn antonym of 'complicated' is 'simple'."
+    ),
+}
+INSTRUCTION_SPLIT_SIZES = {"train": 935, "validation": 55, "test": 110}  # p. 210
+
+# --- Seção 7.3, p. 211-222: lotes, padding e -100 ---
+
+TOY_BATCH = ([0, 1, 2, 3, 4], [5, 6], [7, 8, 9])  # p. 215
+TOY_INPUTS = [[0, 1, 2, 3, 4], [5, 6, 50256, 50256, 50256], [7, 8, 9, 50256, 50256]]  # p. 215
+TOY_TARGETS_DRAFT = [[1, 2, 3, 4, 50256], [6, 50256, 50256, 50256, 50256], [8, 9, 50256, 50256, 50256]]  # p. 218
+TOY_TARGETS = [[1, 2, 3, 4, 50256], [6, 50256, -100, -100, -100], [8, 9, 50256, -100, -100]]  # p. 220-221
+# p. 221-222: a cross-entropy ignora o alvo -100.
+CE_LOGITS_1 = [[-1.0, 1.0], [-0.5, 1.5]]
+CE_TARGETS_1 = [0, 1]
+CE_LOSS_1 = 1.1269
+CE_LOGITS_2 = [[-1.0, 1.0], [-0.5, 1.5], [-0.5, 1.5]]
+CE_TARGETS_2 = [0, 1, 1]
+CE_LOSS_2 = 0.7936
+CE_TARGETS_3 = [0, 1, -100]  # p. 222: perda igual à CE_LOSS_1
+
+# --- Seção 7.4, p. 223-226: os DataLoaders ---
+
+INSTRUCTION_BATCH_SIZE = 8  # p. 225
+INSTRUCTION_ALLOWED_MAX_LENGTH = 1024  # p. 224
+# p. 225-226: shapes do loader de treino com seed 123 (o livro corta o meio).
+FIRST_TRAIN_BATCH_SHAPES = [(8, 61), (8, 76), (8, 73)]
+LAST_TRAIN_BATCH_SHAPES = [(8, 74), (8, 69)]
+
+# --- Seção 7.5, p. 226-229: o GPT-2 medium antes do ajuste ---
+
+INSTRUCTION_MODEL = "gpt2-medium"  # p. 226-227: o small tem capacidade de menos
+VAL_0_INSTRUCTION = "Convert the active sentence to passive: 'The chef cooks the meal every day.'"
+PRE_FT_NEW_TOKENS = 35  # p. 228
+# p. 229: o modelo cria a seção de resposta, mas repete a frase e a instrução.
+# A extração do PDF perde as linhas em branco; a comparação é com o espaço
+# em branco normalizado.
+PRE_FT_RESPONSE = (
+    "### Response:\nThe chef cooks the meal every day.\n### Instruction:\n"
+    "Convert the active sentence to passive: 'The chef cooks the"
+)
+
+# --- Seção 7.6, p. 229-232: o fine-tuning ---
+
+# p. 230: 5 lotes de cada conjunto, seed 123 imediatamente antes.
+INSTRUCTION_INITIAL_LOSS_BATCHES = 5
+INSTRUCTION_INITIAL_LOSSES = {"train": 3.825908660888672, "validation": 3.7619335651397705}
+IT_LEARNING_RATE = 5e-5  # p. 231
+IT_WEIGHT_DECAY = 0.1
+IT_NUM_EPOCHS = 2
+IT_EVAL_FREQ = 5
+IT_EVAL_ITER = 5
+# p. 231-232: as linhas impressas do log (o livro corta as outras).
+IT_TRAINING_LOG = {
+    0: (1, 2.637, 2.626),
+    5: (1, 1.174, 1.103),
+    10: (1, 0.872, 0.944),
+    15: (1, 0.857, 0.906),
+    115: (1, 0.520, 0.665),
+    120: (2, 0.438, 0.670),
+    125: (2, 0.453, 0.685),
+    130: (2, 0.448, 0.681),
+    135: (2, 0.408, 0.677),
+    230: (2, 0.300, 0.657),
+}
+# p. 232: a amostra gulosa de 50 tokens do fim de cada época, a partir de
+# format_input(val_data[0]) (espaço em branco normalizado, como o livro imprime).
+IT_EPOCH_SAMPLES = {
+    1: (
+        "Below is an instruction that describes a task. Write a response that appropriately"
+        " completes the request. ### Instruction: Convert the active sentence to passive:"
+        " 'The chef cooks the meal every day.' ### Response: The meal is prepared every day by"
+        " the chef.<|endoftext|>The following is an instruction that describes a task. Write a"
+        " response that appropriately completes the request. ### Instruction: Convert the"
+        " active sentence to passive:"
+    ),
+    2: (
+        "Below is an instruction that describes a task. Write a response that appropriately"
+        " completes the request. ### Instruction: Convert the active sentence to passive:"
+        " 'The chef cooks the meal every day.' ### Response: The meal is cooked every day by"
+        " the chef.<|endoftext|>The following is an instruction that describes a task. Write a"
+        " response that appropriately completes the request. ### Instruction: What is the"
+        " capital of the United Kingdom"
+    ),
+}
+IT_MINUTES_A100 = 0.87  # p. 232
+IT_MINUTES_M3_CPU = 15.78  # p. 231, tabela de tempos do medium
+
+# --- Seção 7.7, p. 233-238: as respostas do teste ---
+
+IT_RESPONSE_NEW_TOKENS = 256  # p. 234
+# p. 235-236: as três primeiras respostas do modelo ajustado.
+IT_TEST_RESPONSES = [
+    "The car is as fast as a bullet.",
+    "The type of cloud associated with thunderstorms is a cumulus cloud.",
+    "The author of 'Pride and Prejudice' is Jane Austen.",
+]
+
+# --- Seção 7.8, p. 238-246: a nota do juiz (Llama 3 8B no Ollama) ---
+
+JUDGE_AVERAGE_SCORE = 50.32  # p. 246, 110 de 110 notas
+# p. 244-245: as notas que o Llama 3 deu às três respostas da p. 235-236 (com
+# o prompt que pede justificativa; o livro avisa que o Ollama não é
+# totalmente determinístico).
+JUDGE_EXAMPLE_SCORES = [85, 40, 95]

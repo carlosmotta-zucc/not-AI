@@ -9,8 +9,16 @@ módulo acrescenta:
 - CLASSIFIER_PATH e book_classifier(): o classificador de spam do livro,
   treinado uma vez por livro_exemplos.py e reaproveitado pela avaliação. Se o
   arquivo não existir, o treino é refeito (~10 min em CPU).
+- Checks, same_text e write_summary: o registro das comparações com o livro e
+  o resumo no topo do relatório, comuns a livro_exemplos.py e livro_instrucoes.py.
 - curves: perdas ou acurácias ao longo do fine-tuning, no formato das figuras
-  6.16 e 6.17 do livro (épocas embaixo, exemplos vistos em cima).
+  6.16 e 6.17 do livro (épocas embaixo, exemplos vistos em cima). Serve também
+  ao histórico do capítulo 7 (TrainingHistory), que tem os mesmos campos.
+- INSTRUCTION_MODEL_PATH, os nomes dos arquivos de respostas e
+  book_instruction_model(): o modelo ajustado por instruções do livro, gravado
+  por livro_instrucoes.py e lido pelos experimentos do capítulo 7. Ao
+  contrário do classificador, ele não é refeito sozinho: o treino leva cerca
+  de uma hora e ~9 GB de RAM, e quem chama recebe um erro dizendo o que rodar.
 
 As regras dos relatórios continuam as mesmas: nenhum número existe só no
 gráfico, e toda figura tem, no relatório, a tabela com os valores que mostra.
@@ -157,6 +165,48 @@ def curves(
     eixo.set_xlabel("épocas")
 
 
+# --- Comparação com o livro (livro_exemplos.py e livro_instrucoes.py) -------
+
+
+class Checks:
+    """Registro de cada comparação, para o resumo no topo do relatório."""
+
+    def __init__(self) -> None:
+        self.rows: list[tuple[str, str, bool]] = []
+
+    def add(self, section: str, example: str, ok: bool) -> str:
+        self.rows.append((section, example, ok))
+        return "sim" if ok else "**NÃO**"
+
+
+def same_text(obtained: str, expected: str) -> bool:
+    """Compara ignorando a quantidade de espaços e quebras de linha: o livro
+    imprime os textos quebrados em linhas."""
+    return obtained.split() == expected.split()
+
+
+def write_summary(report: Report, checks: Checks, position: int) -> None:
+    secoes: dict[str, list[bool]] = {}
+    for secao, _, ok in checks.rows:
+        secoes.setdefault(secao, []).append(ok)
+    total = len(checks.rows)
+    conferem = sum(ok for _, _, ok in checks.rows)
+    linhas = [
+        "## Resumo",
+        "",
+        f"**{conferem} de {total} comparações conferem.**",
+        "",
+        "| seção do livro | comparações | conferem |",
+        "| -------------- | ----------- | -------- |",
+    ]
+    linhas += [f"| {s} | {len(oks)} | {sum(oks)} |" for s, oks in secoes.items()]
+    falhas = [f"- {secao}: {exemplo}" for secao, exemplo, ok in checks.rows if not ok]
+    if falhas:
+        linhas += ["", "Não conferem:", *falhas]
+    linhas.append("")
+    report.insert(position, linhas)
+
+
 def book_classifier(log=print) -> LoadedClassifier:
     """O classificador de spam do livro: lido do arquivo, ou treinado e gravado.
 
@@ -189,3 +239,47 @@ def write_book_classifier(run, max_length: int) -> Path:
             "seconds": run.seconds,
         },
     )
+
+
+# --- Fine-tuning por instruções (capítulo 7) ---------------------------------
+
+# O modelo ajustado do livro, gravado por livro_instrucoes.py (L13), e as
+# respostas do teste: as do modelo do livro (L14) e as do modelo com a máscara
+# da instrução (instrucao_experimentos.py, I2). Os JSON ficam em resultados/,
+# versionados: a avaliação (avaliacao_instrucoes.py) roda a partir deles, sem
+# modelo nenhum na memória.
+INSTRUCTION_MODEL_PATH = PROJECT_ROOT / "checkpoints" / "sprint06-instrucoes-gpt2-medium.pth"
+BOOK_RESPONSES_NAME = "respostas-livro.json"
+MASKED_RESPONSES_NAME = "respostas-mascara.json"
+
+
+def book_instruction_model():
+    """O modelo do livro ajustado por instruções, lido de INSTRUCTION_MODEL_PATH.
+
+    Returns:
+        LoadedInstructionModel (modelo em eval(), configuração, histórico).
+
+    Raises:
+        SystemExit: o arquivo não existe -- rode livro_instrucoes.py antes.
+    """
+    from src.instruction import load_instruction_model
+
+    if not INSTRUCTION_MODEL_PATH.exists():
+        raise SystemExit(
+            f"{INSTRUCTION_MODEL_PATH.name} não existe. Rode antes "
+            "`python experimentos/sprint06/livro_instrucoes.py` (~1h30, ~9 GB de RAM)."
+        )
+    return load_instruction_model(INSTRUCTION_MODEL_PATH, DEVICE)
+
+
+def free_memory() -> None:
+    """Devolve ao sistema o que os modelos apagados ocupavam.
+
+    O GPT-2 medium tem 1,6 GB de pesos e, no treino, outros 4,9 GB de
+    gradiente e estado do AdamW; os scripts do capítulo 7 apagam cada um antes
+    de carregar o próximo, para nunca haver dois na memória.
+    """
+    import gc
+
+    gc.collect()
+

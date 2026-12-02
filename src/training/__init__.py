@@ -51,6 +51,7 @@ from .loss import (
     target_log_probabilities,
 )
 from .trainer import (
+    Evaluator,
     TrainingHistory,
     TrainingRun,
     create_optimizer,
@@ -66,6 +67,7 @@ __all__ = [
     "BOOK_TRAINING_CONFIG",
     "CHECKPOINT_FORMAT",
     "Checkpoint",
+    "Evaluator",
     "TRAIN_RATIO",
     "TrainingConfig",
     "TrainingHistory",

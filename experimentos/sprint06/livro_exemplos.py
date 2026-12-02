@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from comum import (  # noqa: E402
     DEVICE,
+    Checks,
     INK_SECONDARY,
     RESULTS_DIR,
     SERIES_COLORS,
@@ -43,10 +44,12 @@ from comum import (  # noqa: E402
     legend,
     new_axes,
     pct,
+    same_text,
     save_figure,
     thousands,
     utf8_console,
     write_book_classifier,
+    write_summary,
 )
 from src.classification import (  # noqa: E402
     BOOK_CLASSIFICATION_CONFIG,
@@ -85,17 +88,6 @@ EXERCISE_5_5_TOLERANCE = 1e-5
 LOSS_PRINT_TOLERANCE = 5e-4  # meia unidade na 3ª casa
 
 
-class Checks:
-    """Registro de cada comparação, para o resumo no topo do relatório."""
-
-    def __init__(self) -> None:
-        self.rows: list[tuple[str, str, bool]] = []
-
-    def add(self, section: str, example: str, ok: bool) -> str:
-        self.rows.append((section, example, ok))
-        return "sim" if ok else "**NÃO**"
-
-
 def como_o_numpy_imprime(value: torch.Tensor) -> float:
     """O float32 como o NumPy o imprime num array (p. 162-163): o menor decimal
     que o identifica, com no máximo 8 casas -- lido de volta como float."""
@@ -104,12 +96,6 @@ def como_o_numpy_imprime(value: torch.Tensor) -> float:
         np.float32(value.item()), precision=livro.WTE_PRINT_DECIMALS, unique=True, trim="-"
     )
     return float(texto)
-
-
-def same_text(obtained: str, expected: str) -> bool:
-    """Compara ignorando a quantidade de espaços e quebras de linha: o livro
-    imprime os textos quebrados em linhas."""
-    return obtained.split() == expected.split()
 
 
 def example_1_weights(report: Report, checks: Checks, bpe: BPETokenizer) -> None:
@@ -598,28 +584,6 @@ def example_8_new_messages(report: Report, checks: Checks, modelo, bpe: BPEToken
              checks.add("6.8", f"classificação: {texto[:20]}...", classe == esperado)]
         )
     report.table(["mensagem", "livro", "obtido (confiança)", "confere"], linhas)
-
-
-def write_summary(report: Report, checks: Checks, position: int) -> None:
-    secoes: dict[str, list[bool]] = {}
-    for secao, _, ok in checks.rows:
-        secoes.setdefault(secao, []).append(ok)
-    total = len(checks.rows)
-    conferem = sum(ok for _, _, ok in checks.rows)
-    linhas = [
-        "## Resumo",
-        "",
-        f"**{conferem} de {total} comparações conferem.**",
-        "",
-        "| seção do livro | comparações | conferem |",
-        "| -------------- | ----------- | -------- |",
-    ]
-    linhas += [f"| {s} | {len(oks)} | {sum(oks)} |" for s, oks in secoes.items()]
-    falhas = [f"- {secao}: {exemplo}" for secao, exemplo, ok in checks.rows if not ok]
-    if falhas:
-        linhas += ["", "Não conferem:", *falhas]
-    linhas.append("")
-    report.insert(position, linhas)
 
 
 def main() -> None:

@@ -22,9 +22,10 @@ cabeça Linear(768 → 2) + congelamento ─▶ cross-entropy na última posiç�
 | 2 — Carregamento de pesos pré-treinados | [`src/pretrained/`](../../src/pretrained/) | [`test_pretrained.py`](../../tests/test_pretrained.py) | P1–P5, L1–L2 | [01-pesos-pre-treinados.md](01-pesos-pre-treinados.md) |
 | 3 — Fine-tuning para classificação | [`src/classification/`](../../src/classification/) | [`test_classification.py`](../../tests/test_classification.py) | F1–F3, L3–L8 | [02-fine-tuning-classificacao.md](02-fine-tuning-classificacao.md) |
 | 4 — Avaliação do modelo de classificação | [`metrics.py`](../../src/classification/metrics.py) | [`test_classification.py`](../../tests/test_classification.py) | A1–A6 | [03-avaliacao-classificacao.md](03-avaliacao-classificacao.md) |
-| 5 — Fine-tuning para seguir instruções | `src/instruction/` | — | — | pendente |
+| 5 — Fine-tuning para seguir instruções | [`src/instruction/`](../../src/instruction/) | [`test_instruction.py`](../../tests/test_instruction.py) | I1–I4, L9–L14 | pendente (aguarda a execução dos experimentos) |
 | Integração final do repositório | — | — | — | pendente |
 | Exemplos do livro (seção 5.5, capítulo 6) | — | [`test_book_checkpoints_ch6.py`](../../tests/test_book_checkpoints_ch6.py) | L1–L8 | [`resultados/livro.md`](../../experimentos/sprint06/resultados/livro.md) |
+| Exemplos do livro (capítulo 7) | — | [`test_book_checkpoints_ch7.py`](../../tests/test_book_checkpoints_ch7.py) | L9–L14 | `resultados/livro-instrucoes.md` (aguarda a execução) |
 
 ---
 
@@ -43,12 +44,24 @@ src/classification/           Entregáveis 3 e 4
 ├── metrics.py                perda e acurácia numa posição, predict, matriz de confusão, precisão/revocação/F1, classify_text
 └── trainer.py                train_classifier (o laço), build_classifier, finetune_classifier
 
+src/instruction/              Entregável 5
+├── config.py                 InstructionConfig, BOOK_INSTRUCTION_CONFIG
+├── data.py                   load_instruction_data, formato Alpaca, divisão, InstructionDataset, instruction_collate, loaders
+├── trainer.py                instruction_loader_loss (média das médias, a do livro), finetune_instruction (o laço da Sprint 5)
+├── responses.py              generate_response (corta no <|endoftext|>), respostas do teste em JSON
+├── evaluation.py             acerto exato, F1 de palavras, ROUGE-L; o juiz do livro pelo Ollama (opcional)
+└── model.py                  save/load_instruction_model
+
 experimentos/sprint06/
-├── comum.py                  relatório e estilo da Sprint 4, curvas, o classificador do livro em arquivo
+├── comum.py                  relatório e estilo da Sprint 4, curvas, o classificador e o modelo de instruções em arquivo
 ├── livro_exemplos.py         L1–L8 → resultados/livro.md            (~12 min; grava checkpoints/sprint06-classificador-spam.pth)
 ├── pesos_experimentos.py     P1–P5 → resultados/pesos.md            (~9 min; baixa o GPT-2 medium na 1ª vez)
 ├── classificacao_experimentos.py F1–F3 → resultados/classificacao.md (~1h30)
 ├── avaliacao_experimentos.py A1–A6 → resultados/avaliacao.md        (~15 min)
+├── rodar_instrucoes.py       os três abaixo em ordem, com log em experimentos/logs/ (~3 h, ~10 GB de RAM)
+├── livro_instrucoes.py       L9–L14 → resultados/livro-instrucoes.md (~1h30; grava checkpoints/sprint06-instrucoes-gpt2-medium.pth)
+├── instrucao_experimentos.py I1–I2 → resultados/instrucoes.md       (~1h30)
+├── avaliacao_instrucoes.py   I3–I4 → resultados/instrucoes-avaliacao.md (segundos)
 └── resultados/figuras/
 ```
 
@@ -92,6 +105,8 @@ Como na Sprint 5, todo treino dos relatórios roda em **CPU**, a máquina de ref
 python tests/test_pretrained.py             # 14, poucos segundos
 python tests/test_classification.py         # 18, ~30 s
 python tests/test_book_checkpoints_ch6.py   # 10, ~1 min (na 1ª vez baixa o GPT-2 small, 523 MB)
+python tests/test_instruction.py            # 26, ~15 s
+python tests/test_book_checkpoints_ch7.py   # 6, ~1-2 min (na 1ª vez baixa o GPT-2 medium, 1,4 GB, e o dataset)
 
 # experimentos — regeneram experimentos/sprint06/resultados/ e as figuras
 python experimentos/sprint06/livro_exemplos.py          # rode antes da avaliação: grava o classificador
@@ -99,9 +114,14 @@ python experimentos/sprint06/pesos_experimentos.py
 python experimentos/sprint06/avaliacao_experimentos.py
 python experimentos/sprint06/classificacao_experimentos.py
 python experimentos/sprint06/classificacao_experimentos.py --rapido   # só confere que o script roda
+
+# Entregável 5: os três scripts em ordem (~3 h em CPU, ~10 GB de RAM livre)
+python experimentos/sprint06/rodar_instrucoes.py
+python experimentos/sprint06/rodar_instrucoes.py --a-partir-de 2      # retoma do passo 2 se o 1 já terminou
+python experimentos/sprint06/livro_instrucoes.py --rapido             # GPT-2 small, ~2 min: só confere que roda
 ```
 
-Seeds fixas: duas execuções produzem as mesmas tabelas, exceto pelas colunas de tempo. Os pesos do GPT-2 (`checkpoints/gpt2/`) e o classificador treinado (`checkpoints/sprint06-classificador-spam.pth`) não são versionados; os scripts os baixam ou recriam.
+Seeds fixas: duas execuções produzem as mesmas tabelas, exceto pelas colunas de tempo. Os pesos do GPT-2 (`checkpoints/gpt2/`), o classificador treinado (`checkpoints/sprint06-classificador-spam.pth`) e o modelo de instruções (`checkpoints/sprint06-instrucoes-gpt2-medium.pth`) não são versionados; os scripts os baixam ou recriam.
 
 ---
 

@@ -12,7 +12,8 @@ O que fica protegido aqui:
 - Treino: a perda cai e o modelo aprende a tarefa (o alfabeto); o histórico
   tem uma entrada por avaliação, por passo e por época, com contagens
   coerentes; duas execuções com a mesma seed são idênticas; treinar 2 + 2
-  épocas, retomando, dá exatamente o mesmo que 4 de uma vez.
+  épocas, retomando, dá exatamente o mesmo que 4 de uma vez; o laço usa o
+  avaliador que receber (o gancho do capítulo 7), e o padrão é o evaluate.
 - Configuração: valores inválidos falham na construção.
 
 Os números do livro (perda 10,7940, perplexidade 48 725,8, perdas iniciais e
@@ -383,6 +384,44 @@ def test_train_model_recusa_entradas_invalidas() -> None:
         except ValueError:
             continue
         raise AssertionError(f"deveria falhar: {caso}")
+
+
+def test_train_model_usa_o_avaliador_recebido() -> None:
+    # O gancho do capítulo 7: o laço chama o avaliador que vier, com os mesmos
+    # argumentos do evaluate, e registra o que ele devolve.
+    rede = modelo()
+    treino, validacao = create_train_val_loaders(TEXT, CharTokenizer(), 8, 4)
+    otimizador = create_optimizer(rede, TINY_TRAINING)
+    chamadas = []
+
+    def avaliador(model, train_loader, val_loader, eval_iter):
+        chamadas.append((model, train_loader, val_loader, eval_iter))
+        return 1.5, 2.5
+
+    historico = train_model(
+        rede, treino, validacao, otimizador, num_epochs=1, eval_freq=5, eval_iter=3,
+        log=None, evaluator=avaliador,
+    )
+
+    assert len(chamadas) == len(historico.steps) > 0
+    assert all(c == (rede, treino, validacao, 3) for c in chamadas)
+    assert historico.train_losses == [1.5] * len(chamadas)
+    assert historico.val_losses == [2.5] * len(chamadas)
+
+
+def test_avaliador_padrao_e_o_evaluate() -> None:
+    # Sem avaliador explícito, o histórico é o mesmo de antes do gancho.
+    rede = modelo()
+    treino, validacao = create_train_val_loaders(TEXT, CharTokenizer(), 8, 4)
+    otimizador = create_optimizer(rede, TINY_TRAINING)
+    padrao = train_model(rede, treino, validacao, otimizador, 1, 5, None, log=None)
+
+    rede = modelo()
+    otimizador = create_optimizer(rede, TINY_TRAINING)
+    explicito = train_model(rede, treino, validacao, otimizador, 1, 5, None, log=None, evaluator=evaluate)
+
+    assert padrao.val_losses == explicito.val_losses
+    assert padrao.batch_losses == explicito.batch_losses
 
 
 def test_otimizador_e_o_adamw_da_configuracao() -> None:

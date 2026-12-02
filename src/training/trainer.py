@@ -51,6 +51,8 @@ from .data import create_train_val_loaders
 from .loss import batch_loss, evaluate
 
 Logger = Callable[[str], None]
+# (modelo, train_loader, val_loader, eval_iter) -> (perda de treino, perda de validação)
+Evaluator = Callable[[nn.Module, DataLoader, DataLoader, int | None], tuple[float, float]]
 
 
 @dataclass
@@ -178,6 +180,7 @@ def train_model(
     sample_tokens: int = 50,
     history: TrainingHistory | None = None,
     log: Logger | None = print,
+    evaluator: Evaluator = evaluate,
 ) -> TrainingHistory:
     """Treina o modelo por num_epochs épocas -- o train_model_simple do livro (listing 5.3).
 
@@ -199,6 +202,12 @@ def train_model(
             objeto, ou um com o estado restaurado, para o AdamW não recomeçar
             as médias móveis do zero.
         log: recebe uma linha por avaliação e uma por amostra; None silencia.
+        evaluator: quem mede as perdas a cada eval_freq passos. O padrão é o
+            evaluate desta sprint, que pondera cada lote pelos tokens. O
+            fine-tuning por instruções (src/instruction/) passa a média das
+            médias por lote do livro: lá os lotes têm comprimentos diferentes
+            e posições ignoradas (-100), e só essa conta reproduz o capítulo 7.
+            O laço é o mesmo; muda só a régua.
 
     Returns:
         O histórico -- o mesmo objeto de `history`, quando ele vier.
@@ -244,7 +253,7 @@ def train_model(
 
             if history.global_step % eval_freq == 0:
                 monitor_start = time.perf_counter()
-                train_loss, val_loss = evaluate(model, train_loader, val_loader, eval_iter)
+                train_loss, val_loss = evaluator(model, train_loader, val_loader, eval_iter)
                 monitor += time.perf_counter() - monitor_start
 
                 history.steps.append(history.global_step)

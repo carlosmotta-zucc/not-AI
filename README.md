@@ -42,7 +42,7 @@ Cada etapa do pipeline corresponde a uma sprint. O que é implementado em uma sp
 | Sprint 3 | Cap. 3     | Self-Attention, Causal Attention, Multi-Head Attention      | Concluída                 |
 | Sprint 4 | Cap. 4     | Arquitetura GPT, Transformer Block, LayerNorm, FFN, geração | Concluída                  |
 | Sprint 5 | Cap. 5     | Treinamento, função de perda, otimizadores, avaliação       | Concluída                     |
-| Sprint 6 | Cap. 5.5, 6 e 7 | Pesos pré-treinados, fine-tuning, integração, apresentação | Em andamento (E2–E4 concluídos) |
+| Sprint 6 | Cap. 5.5, 6 e 7 | Pesos pré-treinados, fine-tuning, integração, apresentação | Em andamento (E2–E5 concluídos; falta a integração final) |
 
 Ciclo de cada sprint: **Leitura → Glossário → Quiz → Implementação → Experimentação → Análise**.
 
@@ -165,6 +165,8 @@ python tests/test_book_checkpoints_ch5.py  # treina o GPT de 124M por 6 passos (
 python tests/test_pretrained.py
 python tests/test_classification.py
 python tests/test_book_checkpoints_ch6.py  # baixa o GPT-2 small (523 MB) na 1ª vez; ~1 min depois disso
+python tests/test_instruction.py
+python tests/test_book_checkpoints_ch7.py  # baixa o GPT-2 medium (1,4 GB) e o dataset na 1ª vez; ~1 min depois disso
 
 # experimentos da Sprint 2 — regeneram experimentos/sprint02/resultados/
 python experimentos/sprint02/frente_a_experimentos.py
@@ -190,6 +192,7 @@ python experimentos/sprint06/livro_exemplos.py           # ~12 min; grava checkp
 python experimentos/sprint06/pesos_experimentos.py       # ~9 min; baixa o GPT-2 medium (1,4 GB) na 1ª vez
 python experimentos/sprint06/classificacao_experimentos.py  # ~1h30
 python experimentos/sprint06/avaliacao_experimentos.py   # ~15 min; usa o classificador do livro_exemplos
+python experimentos/sprint06/rodar_instrucoes.py         # ~1 h, reserva ~11,5 GB de RAM; fine-tuning por instruções (os três scripts do E5)
 ```
 
 Os corpora são baixados para `data/` e os pesos do GPT-2 para `checkpoints/gpt2/` na primeira execução, com tamanho e SHA-256 conferidos; nada precisa ser obtido à mão.
@@ -235,7 +238,7 @@ Cada experimento registra:
 
 Resultado sem interpretação não conta como análise. Por isso os itens 1 a 3 ficam em `experimentos/` (script e tabela gerada) e o item 4 em `docs/` (texto autoral, citando aqueles números).
 
-A partir da Sprint 4, os exemplos do livro também viram experimento: [`experimentos/sprint04/livro_exemplos.py`](experimentos/sprint04/livro_exemplos.py) refaz cada exemplo do capítulo com o código de `src/` e publica o valor do livro ao lado do obtido, e [`tests/test_book_checkpoints.py`](tests/test_book_checkpoints.py) afirma que os dois coincidem. Na Sprint 5, o mesmo vale para a avaliação e o treino ([`experimentos/sprint05/livro_exemplos.py`](experimentos/sprint05/livro_exemplos.py) e [`tests/test_book_checkpoints_ch5.py`](tests/test_book_checkpoints_ch5.py)): o treino de 10 épocas do capítulo é refeito em CPU e reproduz o log e as amostras de texto impressos. Na Sprint 6, [`experimentos/sprint06/livro_exemplos.py`](experimentos/sprint06/livro_exemplos.py) e [`tests/test_book_checkpoints_ch6.py`](tests/test_book_checkpoints_ch6.py) fazem o mesmo com os pesos da OpenAI (seção 5.5) e o fine-tuning para classificação (capítulo 6): o texto gerado com os pesos carregados, o log do fine-tuning e as acurácias finais saem iguais aos do livro. Os valores impressos no livro ficam num lugar só, [`tests/book_reference.py`](tests/book_reference.py), com a página de cada um.
+A partir da Sprint 4, os exemplos do livro também viram experimento: [`experimentos/sprint04/livro_exemplos.py`](experimentos/sprint04/livro_exemplos.py) refaz cada exemplo do capítulo com o código de `src/` e publica o valor do livro ao lado do obtido, e [`tests/test_book_checkpoints.py`](tests/test_book_checkpoints.py) afirma que os dois coincidem. Na Sprint 5, o mesmo vale para a avaliação e o treino ([`experimentos/sprint05/livro_exemplos.py`](experimentos/sprint05/livro_exemplos.py) e [`tests/test_book_checkpoints_ch5.py`](tests/test_book_checkpoints_ch5.py)): o treino de 10 épocas do capítulo é refeito em CPU e reproduz o log e as amostras de texto impressos. Na Sprint 6, [`experimentos/sprint06/livro_exemplos.py`](experimentos/sprint06/livro_exemplos.py) e [`tests/test_book_checkpoints_ch6.py`](tests/test_book_checkpoints_ch6.py) fazem o mesmo com os pesos da OpenAI (seção 5.5) e o fine-tuning para classificação (capítulo 6): o texto gerado com os pesos carregados, o log do fine-tuning e as acurácias finais saem iguais aos do livro. Para o capítulo 7, [`experimentos/sprint06/livro_instrucoes.py`](experimentos/sprint06/livro_instrucoes.py) e [`tests/test_book_checkpoints_ch7.py`](tests/test_book_checkpoints_ch7.py) conferem os dados, os lotes, as perdas iniciais e as respostas impressas; o log do fine-tuning difere do livro na 3ª casa, porque o livro treinou numa GPU e o projeto em CPU. Os valores impressos no livro ficam num lugar só, [`tests/book_reference.py`](tests/book_reference.py), com a página de cada um.
 
 Análises publicadas:
 
@@ -259,6 +262,7 @@ Análises publicadas:
 | 6      | [Pesos pré-treinados](docs/sprint06/01-pesos-pre-treinados.md)       | Origem e formato dos pesos, tabela de correspondência OpenAI → GPTModel, aleatório × pré-treinado |
 | 6      | [Fine-tuning para classificação](docs/sprint06/02-fine-tuning-classificacao.md) | Dados, padding, cabeça de classificação, congelamento, camadas treináveis |
 | 6      | [Avaliação do classificador](docs/sprint06/03-avaliacao-classificacao.md) | Antes × depois, precisão, revocação, F1, proporção real de spam, erros |
+| 6      | [Fine-tuning por instruções](docs/sprint06/04-fine-tuning-instrucoes.md) | Formato Alpaca, padding por lote e −100, antes × depois, máscara da instrução, avaliação de respostas livres |
 
 ## Avaliação
 

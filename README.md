@@ -6,6 +6,52 @@ O objetivo é construir, de forma incremental ao longo do semestre, um modelo de
 
 Não é objetivo competir com modelos comerciais. O modelo é pequeno o suficiente para rodar no hardware disponível. O que se busca aqui é compreensão arquitetural, implementação autoral, experimentação e análise.
 
+O [relatório técnico final](docs/relatorio-final.pdf) (PDF) resume o projeto inteiro: o que foi construído em cada etapa, os principais resultados e as limitações.
+
+## O modelo final
+
+**Um assistente que segue instruções em inglês, construído sobre um GPT implementado do zero.** A arquitetura — tokenização, embeddings, atenção causal multi-cabeça, blocos Transformer, o `GPTModel` e o laço de treino — é a do projeto, escrita nas Sprints 2 a 5. Nela foram carregados os pesos pré-treinados do GPT-2 medium (355 M de parâmetros, publicados pela OpenAI), e o modelo foi ajustado por instruções com 935 pares instrução–resposta (capítulo 7). Ele recebe um pedido em linguagem natural e escreve a resposta.
+
+A mesma base mostra as outras duas capacidades que o semestre construiu: gerar texto e, adaptada por fine-tuning de classificação, detectar spam.
+
+| Capacidade | Modelo | O que faz | Resultado |
+| ---------- | ------ | --------- | --------- |
+| **Seguir instruções** (o modelo final) | GPT-2 medium na arquitetura do projeto, ajustado por instruções | recebe uma instrução (e uma entrada opcional) e escreve a resposta | para sozinho no fim da resposta em 109 de 110 casos; perplexidade na resposta de 11,3 → 2,2; 15,5% de respostas exatas ([Entregável 5](docs/sprint06/04-fine-tuning-instrucoes.md)) |
+| Classificar mensagens | GPT-2 small, cabeça de 2 classes, último bloco ajustado | diz se um SMS é spam ou não, com a confiança | 95,67% de acerto no teste, F1 0,956 ([Entregáveis 3 e 4](docs/sprint06/02-fine-tuning-classificacao.md)) |
+| Gerar texto | o `GPTModel` treinado do zero (Sprint 5) ou com os pesos do GPT-2 (Sprint 6) | continua um texto, token a token | do zero, aprende e depois decora o conto de treino; com os pesos do GPT-2, escreve inglês fluente ([Sprint 5](docs/sprint05/README.md), [Entregável 2](docs/sprint06/01-pesos-pre-treinados.md)) |
+
+Respostas reais do modelo final (conjunto de teste, entradas que o treino não viu):
+
+| Instrução | Resposta do modelo |
+| --------- | ------------------ |
+| What is the capital of Denmark? | The capital of Denmark is Copenhagen. |
+| Rewrite the sentence using a simile: *The car is very fast.* | The car is as fast as a bullet. |
+| Name the author of 'Pride and Prejudice'. | The author of 'Pride and Prejudice' is Jane Austen. |
+| What is the periodic symbol for chlorine? | The periodic symbol for chlorine is CH3. ✗ |
+
+O último exemplo mostra o limite: o ajuste ensina o **comportamento** — responder no formato e parar —, e o **conhecimento** vem do pré-treino do GPT-2 medium. Onde ele não sabe, a resposta tem a forma certa e o conteúdo errado. O modelo só funciona bem em inglês e em pedidos curtos.
+
+Para usar (depois de gerar os modelos com os scripts da Sprint 6, que gravam os arquivos em `checkpoints/`):
+
+```python
+from src.classification import classify_text, load_classifier
+from src.instruction import generate_response, load_instruction_model
+from src.tokenizer import BPETokenizer
+
+tokenizer = BPETokenizer()
+assistente = load_instruction_model("checkpoints/sprint06-instrucoes-gpt2-medium.pth")
+generate_response(assistente.model, tokenizer, {"instruction": "What is the capital of Denmark?", "input": ""}).text
+# -> 'The capital of Denmark is Copenhagen.'
+
+classificador = load_classifier("checkpoints/sprint06-classificador-spam.pth")
+classify_text(classificador.model, tokenizer, "Can you pick up some milk on your way home?", classificador.max_length)
+# -> ('not spam', 0.99...)
+```
+
+Os dois arquivos não são versionados (1,6 GB e 0,5 GB): `python experimentos/sprint06/rodar_instrucoes.py` grava o assistente (~1 h em CPU) e `python experimentos/sprint06/livro_exemplos.py` grava o classificador (~12 min).
+
+Para ver o modelo final atravessando o pipeline inteiro — tokens, Token IDs, os shapes em cada componente, a escolha do próximo token, as respostas e a classificação —, rode `python demo.py`. A saída da última execução está em [`experimentos/sprint06/resultados/demo.md`](experimentos/sprint06/resultados/demo.md), para ler sem rodar nada.
+
 ## Pipeline
 
 ```
@@ -42,7 +88,7 @@ Cada etapa do pipeline corresponde a uma sprint. O que é implementado em uma sp
 | Sprint 3 | Cap. 3     | Self-Attention, Causal Attention, Multi-Head Attention      | Concluída                 |
 | Sprint 4 | Cap. 4     | Arquitetura GPT, Transformer Block, LayerNorm, FFN, geração | Concluída                  |
 | Sprint 5 | Cap. 5     | Treinamento, função de perda, otimizadores, avaliação       | Concluída                     |
-| Sprint 6 | Cap. 5.5, 6 e 7 | Pesos pré-treinados, fine-tuning, integração, apresentação | Em andamento (E2–E5 concluídos; falta a integração final) |
+| Sprint 6 | Cap. 5.5, 6 e 7 | Pesos pré-treinados, fine-tuning, integração, apresentação | Concluída |
 
 Ciclo de cada sprint: **Leitura → Glossário → Quiz → Implementação → Experimentação → Análise**.
 
@@ -60,6 +106,7 @@ A Sprint 2 foi dividida em duas frentes:
 ├── README.md               # este arquivo
 ├── requirements.txt        # dependências (mantido sempre atualizado)
 ├── check_environment.py    # verificação do ambiente (Sprint 0)
+├── demo.py                 # demonstração do modelo final, de ponta a ponta (Sprint 6)
 ├── src/                    # implementações reutilizáveis entre sprints
 │   ├── corpus.py           # download e cache dos corpora
 │   ├── tokenizer/          # Sprint 2 — texto → tokens → Token IDs
@@ -142,6 +189,14 @@ Verificação completa do ambiente:
 python check_environment.py
 ```
 
+Demonstração do modelo final (precisa dos modelos ajustados da Sprint 6 em `checkpoints/`; o script diz como gravá-los se faltarem):
+
+```bash
+python demo.py
+python demo.py --instrucao "What is the plural of 'mouse'?"
+python demo.py --mensagem "You won a free cruise! Reply YES to claim."
+```
+
 ### Testes e experimentos
 
 ```bash
@@ -222,7 +277,7 @@ Cada entrada traz definição, função no modelo, relação com outros conceito
 | 3        | [glossário](glossarios/carlos/glossario-cap3-atencao.md)  | [glossário](glossarios/joao/Glossario_cap03.md)    |
 | 4        | [glossário](glossarios/carlos/glossario-cap4-gpt.md)      | [glossário](glossarios/joao/Glossario_cap04.md)    |
 | 5        | [glossário](glossarios/carlos/glossario-cap5-pretreinamento.md) | [glossário](glossarios/joao/Glossario_cap05.md)    |
-| 6        | —                                                         | [glossário](glossarios/joao/Glossario_cap06.md)    |
+| 6        | [glossário](glossarios/carlos/glossario-cap6-classificacao.md) | [glossário](glossarios/joao/Glossario_cap06.md)    |
 | 7        | —                                                         | [glossário](glossarios/joao/Glossario_cap07.md)    |
 
 ## Experimentos
@@ -263,6 +318,7 @@ Análises publicadas:
 | 6      | [Fine-tuning para classificação](docs/sprint06/02-fine-tuning-classificacao.md) | Dados, padding, cabeça de classificação, congelamento, camadas treináveis |
 | 6      | [Avaliação do classificador](docs/sprint06/03-avaliacao-classificacao.md) | Antes × depois, precisão, revocação, F1, proporção real de spam, erros |
 | 6      | [Fine-tuning por instruções](docs/sprint06/04-fine-tuning-instrucoes.md) | Formato Alpaca, padding por lote e −100, antes × depois, máscara da instrução, avaliação de respostas livres |
+| Final  | [Relatório técnico (PDF)](docs/relatorio-final.pdf)                  | O projeto inteiro: metodologia, cada etapa, o modelo final, resultados consolidados, limitações |
 
 ## Avaliação
 

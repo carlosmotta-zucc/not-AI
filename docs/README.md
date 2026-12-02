@@ -14,6 +14,8 @@ Regra prática: nada em `experimentos/resultados/` é editado à mão — se um 
 
 ## Índice
 
+**Visão do projeto inteiro:** [`relatorio-final.pdf`](relatorio-final.pdf), o relatório técnico final — objetivo, metodologia, o que cada sprint construiu, o modelo final, resultados consolidados e limitações.
+
 ### Sprint 2 — Capítulo 2: dados de texto
 
 | Documento                                                | Cobre                                                                   |
@@ -69,4 +71,4 @@ Ponto de entrada: [`sprint06/README.md`](sprint06/README.md), com o mapa entreg�
 | [`sprint06/03-avaliacao-classificacao.md`](sprint06/03-avaliacao-classificacao.md) | Entregável 4: antes × depois, precisão, revocação e F1, confiança, erros, proporção real de spam, padding na inferência |
 | [`sprint06/04-fine-tuning-instrucoes.md`](sprint06/04-fine-tuning-instrucoes.md) | Entregável 5: formato Alpaca, padding por lote e −100, o treino e a régua do livro, antes × depois, máscara da instrução, avaliação de respostas livres |
 
-Resultados correspondentes: [`experimentos/sprint06/resultados/livro.md`](../experimentos/sprint06/resultados/livro.md) (exemplos do livro reproduzidos), [`pesos.md`](../experimentos/sprint06/resultados/pesos.md), [`classificacao.md`](../experimentos/sprint06/resultados/classificacao.md), [`avaliacao.md`](../experimentos/sprint06/resultados/avaliacao.md), [`livro-instrucoes.md`](../experimentos/sprint06/resultados/livro-instrucoes.md) (exemplos do capítulo 7), [`instrucoes.md`](../experimentos/sprint06/resultados/instrucoes.md) e [`instrucoes-avaliacao.md`](../experimentos/sprint06/resultados/instrucoes-avaliacao.md).
+Resultados correspondentes: [`experimentos/sprint06/resultados/livro.md`](../experimentos/sprint06/resultados/livro.md) (exemplos do livro reproduzidos), [`pesos.md`](../experimentos/sprint06/resultados/pesos.md), [`classificacao.md`](../experimentos/sprint06/resultados/classificacao.md), [`avaliacao.md`](../experimentos/sprint06/resultados/avaliacao.md), [`livro-instrucoes.md`](../experimentos/sprint06/resultados/livro-instrucoes.md) (exemplos do capítulo 7), [`instrucoes.md`](../experimentos/sprint06/resultados/instrucoes.md) e [`instrucoes-avaliacao.md`](../experimentos/sprint06/resultados/instrucoes-avaliacao.md); a demonstração do modelo final, em [`demo.md`](../experimentos/sprint06/resultados/demo.md).

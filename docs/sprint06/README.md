@@ -23,7 +23,7 @@ cabeça Linear(768 → 2) + congelamento ─▶ cross-entropy na última posiç�
 | 3 — Fine-tuning para classificação | [`src/classification/`](../../src/classification/) | [`test_classification.py`](../../tests/test_classification.py) | F1–F3, L3–L8 | [02-fine-tuning-classificacao.md](02-fine-tuning-classificacao.md) |
 | 4 — Avaliação do modelo de classificação | [`metrics.py`](../../src/classification/metrics.py) | [`test_classification.py`](../../tests/test_classification.py) | A1–A6 | [03-avaliacao-classificacao.md](03-avaliacao-classificacao.md) |
 | 5 — Fine-tuning para seguir instruções | [`src/instruction/`](../../src/instruction/) | [`test_instruction.py`](../../tests/test_instruction.py) | I1–I4, L9–L14 | [04-fine-tuning-instrucoes.md](04-fine-tuning-instrucoes.md) |
-| Integração final do repositório | — | — | — | pendente |
+| Integração final do repositório | [`demo.py`](../../demo.py) | — | [`resultados/demo.md`](../../experimentos/sprint06/resultados/demo.md) | ["O modelo final" no README](../../README.md#o-modelo-final), [relatório técnico](../relatorio-final.pdf) |
 | Exemplos do livro (seção 5.5, capítulo 6) | — | [`test_book_checkpoints_ch6.py`](../../tests/test_book_checkpoints_ch6.py) | L1–L8 | [`resultados/livro.md`](../../experimentos/sprint06/resultados/livro.md) |
 | Exemplos do livro (capítulo 7) | — | [`test_book_checkpoints_ch7.py`](../../tests/test_book_checkpoints_ch7.py) | L9–L14 | [`resultados/livro-instrucoes.md`](../../experimentos/sprint06/resultados/livro-instrucoes.md) |
 
@@ -122,6 +122,9 @@ python experimentos/sprint06/classificacao_experimentos.py --rapido   # só conf
 python experimentos/sprint06/rodar_instrucoes.py
 python experimentos/sprint06/rodar_instrucoes.py --a-partir-de 2      # retoma do passo 2 se o 1 já terminou
 python experimentos/sprint06/livro_instrucoes.py --rapido             # GPT-2 small, ~2 min: só confere que roda
+
+# integração: o modelo final de ponta a ponta; --salvar regrava resultados/demo.md
+python demo.py --salvar
 ```
 
 Seeds fixas: duas execuções produzem as mesmas tabelas, exceto pelas colunas de tempo. Os pesos do GPT-2 (`checkpoints/gpt2/`), o classificador treinado (`checkpoints/sprint06-classificador-spam.pth`) e o modelo de instruções (`checkpoints/sprint06-instrucoes-gpt2-medium.pth`) não são versionados; os scripts os baixam ou recriam.
